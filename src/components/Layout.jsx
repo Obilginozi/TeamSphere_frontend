@@ -92,8 +92,6 @@ const Layout = () => {
     })
     
     if (!logoUrl) {
-      if (process.env.NODE_ENV === 'development') {
-      }
       return
     }
     
@@ -218,6 +216,7 @@ const Layout = () => {
             })
           }
         } else {
+          // Unexpected API shape — keep existing layout state
         }
       } catch (error) {
         console.error('Failed to fetch company data in Layout:', error)
