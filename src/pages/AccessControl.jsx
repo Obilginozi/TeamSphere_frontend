@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Box,
   Typography,
@@ -39,6 +39,9 @@ import {
   Refresh,
 } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
+import dayjs from 'dayjs'
+import 'dayjs/locale/tr'
+import 'dayjs/locale/en'
 import { useAuth } from '../contexts/AuthContext'
 import QRCodeDisplay from '../components/QRCodeDisplay'
 import api from '../services/api'
@@ -69,6 +72,8 @@ const AccessControl = () => {
   const [deviceMatchQRCode, setDeviceMatchQRCode] = useState(null)
   const [deviceMatchQRLoading, setDeviceMatchQRLoading] = useState(false)
   const [selectedEmployeeForQR, setSelectedEmployeeForQR] = useState(null)
+  const [pairComplete, setPairComplete] = useState(false)
+  const pairPollingRef = useRef(null)
   const [nfcTagStatusList, setNfcTagStatusList] = useState([])
   const [nfcTagDialogOpen, setNfcTagDialogOpen] = useState(false)
   const [nfcTagId, setNfcTagId] = useState('')
@@ -96,7 +101,6 @@ const AccessControl = () => {
       loadEmployeesWithoutDevices()
       loadNfcTagStatus()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHR, user])
 
   const loadCurrentUser = async () => {
@@ -200,12 +204,13 @@ const AccessControl = () => {
     try {
       setDeviceMatchQRLoading(true)
       setError(null)
+      setPairComplete(false)
       setSelectedEmployeeForQR(employee)
       const response = await api.get(`/devices/match-qr/${employee.employeeId}`, {
         params: { width: 400, height: 400 }
       })
       setDeviceMatchQRCode(response.data.data)
-      setMatchDialogOpen(true) // Open dialog to show QR code
+      setMatchDialogOpen(true)
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.response?.data?.error || t('accessControl.failedToGenerateQR')
       setError(errorMsg)
@@ -213,6 +218,40 @@ const AccessControl = () => {
       setDeviceMatchQRLoading(false)
     }
   }
+
+  // Poll for device registration when QR is shown (employee scans on phone)
+  useEffect(() => {
+    if (!deviceMatchQRCode || !selectedEmployeeForQR?.employeeId) return
+
+    const poll = async () => {
+      try {
+        const response = await api.get('/devices/employees/status')
+        const list = response.data?.data || response.data || []
+        setDeviceStatusList(list)
+        const found = list.find((s) => s.employeeId === selectedEmployeeForQR.employeeId)
+        if (found?.hasDevice) {
+          setPairComplete(true)
+          if (pairPollingRef.current) {
+            clearInterval(pairPollingRef.current)
+            pairPollingRef.current = null
+          }
+          loadEmployeesWithoutDevices()
+        }
+      } catch (err) {
+        console.error('Pair polling error', err)
+      }
+    }
+
+    poll()
+    pairPollingRef.current = setInterval(poll, 2000)
+
+    return () => {
+      if (pairPollingRef.current) {
+        clearInterval(pairPollingRef.current)
+        pairPollingRef.current = null
+      }
+    }
+  }, [deviceMatchQRCode, selectedEmployeeForQR?.employeeId])
 
   const handleMatchEmployee = async () => {
     if (!selectedEmployeeForMatch || !matchForm.deviceId) {
@@ -585,9 +624,12 @@ const AccessControl = () => {
                 </Button>
               </Box>
 
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 {t('accessControl.matchEmployeesWithDevices')}
               </Typography>
+              <Alert severity="info" sx={{ mb: 3 }}>
+                {t('accessControl.phonePairingPolicy')}
+              </Alert>
 
               {loading ? (
                 <Box display="flex" justifyContent="center" p={4}>
@@ -960,9 +1002,14 @@ const AccessControl = () => {
 
       {/* Match Device Dialog */}
       <Dialog open={matchDialogOpen} onClose={() => {
+        if (pairPollingRef.current) {
+          clearInterval(pairPollingRef.current)
+          pairPollingRef.current = null
+        }
         setMatchDialogOpen(false)
         setDeviceMatchQRCode(null)
         setSelectedEmployeeForQR(null)
+        setPairComplete(false)
       }} maxWidth="md" fullWidth>
         <DialogTitle>
           {deviceMatchQRCode 
@@ -972,57 +1019,77 @@ const AccessControl = () => {
         <DialogContent>
           {deviceMatchQRCode ? (
             <Box>
-              {selectedEmployeeForQR && (
-                <Box mb={2}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    {t('accessControl.employee')}:
-                  </Typography>
+              {pairComplete ? (
+                <Alert severity="success" sx={{ mb: 2 }}>
                   <Typography variant="h6">
-                    {selectedEmployeeForQR.employeeName}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {selectedEmployeeForQR.employeeEmail}
-                  </Typography>
-                </Box>
-              )}
-              <Box display="flex" flexDirection="column" alignItems="center" gap={2} mb={2}>
-                <Paper sx={{ p: 2, backgroundColor: 'white' }}>
-                  <img 
-                    src={deviceMatchQRCode.image} 
-                    alt="Device Match QR Code" 
-                    style={{ width: '100%', maxWidth: '400px', height: 'auto' }}
-                  />
-                </Paper>
-                <Alert severity="info">
-                  <Typography variant="body2">
-                    {t('accessControl.qrCodeInstructions')}
+                    {t('accessControl.pairingComplete', 'Eşleşme tamamlandı')}
                   </Typography>
                   <Typography variant="body2">
-                    {t('accessControl.qrCodeInstructions2')}
-                  </Typography>
-                  <Typography variant="body2">
-                    {t('accessControl.qrCodeInstructions3')}
-                  </Typography>
-                  <Typography variant="body2">
-                    {t('accessControl.qrCodeInstructions4')}
+                    {t('accessControl.pairingCompleteMessage', 'Cihaz eşleştirmesi başarıyla tamamlandı. Hem bu ekran hem çalışan telefonu güncellendi.')}
                   </Typography>
                 </Alert>
-                <Typography variant="caption" color="text.secondary">
-                  {t('accessControl.qrCodeExpires')}
-                </Typography>
-              </Box>
-              <Box display="flex" gap={2} justifyContent="center" mt={2}>
-                <Button
-                  variant="outlined"
-                  onClick={() => {
-                    setDeviceMatchQRCode(null)
-                    setSelectedEmployeeForQR(null)
-                    handleOpenMatchDialog(selectedEmployeeForQR)
-                  }}
-                >
-                  {t('accessControl.manualEntry')}
-                </Button>
-              </Box>
+              ) : (
+                <>
+                  {selectedEmployeeForQR && (
+                    <Box mb={2}>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        {t('accessControl.employee')}:
+                      </Typography>
+                      <Typography variant="h6">
+                        {selectedEmployeeForQR.employeeName}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {selectedEmployeeForQR.employeeEmail}
+                      </Typography>
+                    </Box>
+                  )}
+                  <Box display="flex" flexDirection="column" alignItems="center" gap={2} mb={2}>
+                    <Paper sx={{ p: 2, backgroundColor: 'white' }}>
+                      <img 
+                        src={deviceMatchQRCode.image} 
+                        alt="Device Match QR Code" 
+                        style={{ width: '100%', maxWidth: '400px', height: 'auto' }}
+                      />
+                    </Paper>
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <CircularProgress size={20} />
+                      <Typography variant="body2" color="text.secondary">
+                        {t('accessControl.pairingWaiting', 'Eşleşme bekleniyor... Çalışan telefonuyla bu kodu tarasın.')}
+                      </Typography>
+                    </Box>
+                    <Alert severity="info">
+                      <Typography variant="body2">
+                        {t('accessControl.qrCodeInstructions')}
+                      </Typography>
+                      <Typography variant="body2">
+                        {t('accessControl.qrCodeInstructions2')}
+                      </Typography>
+                      <Typography variant="body2">
+                        {t('accessControl.qrCodeInstructions3')}
+                      </Typography>
+                      <Typography variant="body2">
+                        {t('accessControl.qrCodeInstructions4')}
+                      </Typography>
+                    </Alert>
+                    <Typography variant="caption" color="text.secondary">
+                      {t('accessControl.qrCodeExpires')}
+                    </Typography>
+                  </Box>
+                  <Box display="flex" gap={2} justifyContent="center" mt={2}>
+                    <Button
+                      variant="outlined"
+                      onClick={() => {
+                        setDeviceMatchQRCode(null)
+                        setSelectedEmployeeForQR(null)
+                        setPairComplete(false)
+                        handleOpenMatchDialog(selectedEmployeeForQR)
+                      }}
+                    >
+                      {t('accessControl.manualEntry')}
+                    </Button>
+                  </Box>
+                </>
+              )}
             </Box>
           ) : (
             <>
