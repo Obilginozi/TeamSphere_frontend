@@ -593,16 +593,18 @@ const AdminTicketManagement = () => {
           return sortOrder === 'asc' 
             ? aValue.localeCompare(bValue, 'tr', { sensitivity: 'base' })
             : bValue.localeCompare(aValue, 'tr', { sensitivity: 'base' })
-        case 'priority':
+        case 'priority': {
           const priorityOrder = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 }
           aValue = priorityOrder[a.priority] || 0
           bValue = priorityOrder[b.priority] || 0
           break
-        case 'status':
+        }
+        case 'status': {
           const statusOrder = { OPEN: 1, IN_PROGRESS: 2, WAITING_FOR_CUSTOMER: 3, RESOLVED: 4, CLOSED: 5 }
           aValue = statusOrder[a.status] || 0
           bValue = statusOrder[b.status] || 0
           break
+        }
         case 'assignedTo':
           aValue = a.assignedToUserName || ''
           bValue = b.assignedToUserName || ''
