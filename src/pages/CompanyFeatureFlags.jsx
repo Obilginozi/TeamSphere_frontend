@@ -158,6 +158,17 @@ const CompanyFeatureFlags = () => {
   const [expandedGroups, setExpandedGroups] = useState({})
   const [hasChanges, setHasChanges] = useState(false)
 
+  useEffect(() => {
+    if (user?.role !== 'ADMIN') return
+    fetchCompanies()
+  }, [user?.role])
+
+  useEffect(() => {
+    if (user?.role !== 'ADMIN' || !selectedCompanyId) return
+    loadFeatureFlags(selectedCompanyId)
+    setHasChanges(false)
+  }, [selectedCompanyId, user?.role])
+
   // Only ADMIN can access this page
   if (user?.role !== 'ADMIN') {
     return (
@@ -168,17 +179,6 @@ const CompanyFeatureFlags = () => {
       </Box>
     )
   }
-
-  useEffect(() => {
-    fetchCompanies()
-  }, [user])
-
-  useEffect(() => {
-    if (selectedCompanyId) {
-      loadFeatureFlags(selectedCompanyId)
-      setHasChanges(false)
-    }
-  }, [selectedCompanyId])
 
   const fetchCompanies = async () => {
     try {
