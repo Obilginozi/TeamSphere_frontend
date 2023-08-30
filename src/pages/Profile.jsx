@@ -172,7 +172,6 @@ const Profile = () => {
         return null
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, user?.profilePictureUrl])
   
   // Debug: Log when dialog state changes
@@ -300,8 +299,6 @@ const Profile = () => {
       const response = await api.get('/employee/me')
       if (response.data && response.data.data) {
         setEmployeeData(response.data.data)
-        if (process.env.NODE_ENV === 'development') {
-        }
       }
     } catch (error) {
       // Only log error if it's not a 404 or "not found" error
@@ -342,8 +339,6 @@ const Profile = () => {
           })
         }
       } else {
-        if (process.env.NODE_ENV === 'development') {
-        }
         setError(t('profile.invalidResponseFormat'))
         setCompany(null)
       }

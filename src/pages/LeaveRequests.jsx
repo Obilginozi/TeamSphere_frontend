@@ -701,6 +701,7 @@ const LeaveRequests = () => {
               const displayEnd = leave.displayEnd.isAfter(weekEnd) ? weekEnd : leave.displayEnd
               
               let level = 0
+              // eslint-disable-next-line no-constant-condition -- level search until free row
               while (true) {
                 const hasOverlap = Array.from(levels.entries()).some(([otherId, otherLevel]) => {
                   if (otherLevel !== level) return false
