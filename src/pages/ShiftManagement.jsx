@@ -73,8 +73,17 @@ const ShiftManagement = () => {
     shiftId: ''
   })
 
+  const shiftManagementEnabled = isPageEnabled('shift-management')
+
+  useEffect(() => {
+    if (!shiftManagementEnabled) return
+    fetchShifts()
+    fetchEmployees()
+    fetchAssignments()
+  }, [selectedWeek, shiftManagementEnabled])
+
   // Check if shift management is enabled
-  if (!isPageEnabled('shift-management')) {
+  if (!shiftManagementEnabled) {
     return (
       <Box p={3}>
         <Alert severity="info">
@@ -83,12 +92,6 @@ const ShiftManagement = () => {
       </Box>
     )
   }
-
-  useEffect(() => {
-    fetchShifts()
-    fetchEmployees()
-    fetchAssignments()
-  }, [selectedWeek])
 
   function getMondayOfCurrentWeek() {
     const today = new Date()

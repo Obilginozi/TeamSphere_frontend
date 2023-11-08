@@ -128,14 +128,15 @@ const WikiViewer = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('documentation') // 'documentation' or 'wiki'
 
+  useEffect(() => {
+    if (user?.role !== 'ADMIN') return
+    fetchAllDocuments()
+  }, [user?.role])
+
   // Restrict access to ADMIN only
   if (user?.role !== 'ADMIN') {
     return <Navigate to="/dashboard" replace />
   }
-
-  useEffect(() => {
-    fetchAllDocuments()
-  }, [])
 
   const fetchAllDocuments = async () => {
     try {
