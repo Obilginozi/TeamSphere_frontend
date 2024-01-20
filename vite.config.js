@@ -66,6 +66,11 @@ console.log(`[Vite] Using backend URL: ${backendUrl}`)
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'],
+    passWithNoTests: false,
+  },
   server: {
     port: 5173,
     host: true,
