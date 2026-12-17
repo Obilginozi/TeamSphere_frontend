@@ -9,12 +9,34 @@ Enterprise-grade **multi-tenant HR & time tracking platform** with web and mobil
 
 ## 📦 Repository Structure
 
-TeamSphere is organized into multiple repositories for better maintainability:
+TeamSphere is organized into **four separate Git repositories** (multi-repo layout—not a monorepo):
 
 - **[Backend](https://github.com/Obilginozi/TeamSphere_backend)** - Spring Boot 3.2 API server
 - **[Frontend](https://github.com/Obilginozi/TeamSphere_frontend)** - React 18 web application
 - **[Mobile](https://github.com/Obilginozi/TeamSphere_mobile)** - React Native mobile app
 - **[Infrastructure](https://github.com/Obilginozi/TeamSphere_infrastructure)** - Docker, Kubernetes, and deployment configurations
+
+**You are reading the README for:** [TeamSphere_frontend](https://github.com/Obilginozi/TeamSphere_frontend) (React web app only).
+
+| Repository | `git clone` URL |
+|------------|-----------------|
+| Backend | `https://github.com/Obilginozi/TeamSphere_backend.git` |
+| Frontend | `https://github.com/Obilginozi/TeamSphere_frontend.git` |
+| Mobile | `https://github.com/Obilginozi/TeamSphere_mobile.git` |
+| Infrastructure | `https://github.com/Obilginozi/TeamSphere_infrastructure.git` |
+
+> **Contributors & automation:** Each repository has its own Git history, issues, pull requests, and CI. A parent folder on your machine that contains several clones side by side is only a **local development layout**—it is not one repository root, and there is no shared root `package.json` / `pom.xml` for the whole product.
+
+## CI/CD Notes For Test Branch (Apr 2026)
+
+Frontend test-environment automation was stabilized with the following rules:
+
+- `test` branch pipeline keeps lint/test as advisory (non-blocking) to prevent deployment interruption from existing lint debt.
+- Build stage remains required so broken artifacts cannot be deployed.
+- Trivy action reference was updated to `aquasecurity/trivy-action@v0.35.0`.
+- Test deployment target uses `/app/` routing model (paired with infrastructure nginx config).
+
+For `main`/`develop`, lint and test quality gates should stay strict.
 
 ### Cloning All Repositories
 
@@ -61,7 +83,7 @@ git clone https://github.com/Obilginozi/TeamSphere_frontend.git
 git clone https://github.com/Obilginozi/TeamSphere_mobile.git
 git clone https://github.com/Obilginozi/TeamSphere_infrastructure.git
 
-# Navigate to project root (if you have all repos in one directory)
+# Optional: parent folder where you keep all four clones (this folder is not a Git repo by itself)
 cd teamsphere
 
 # Start PostgreSQL (Docker)

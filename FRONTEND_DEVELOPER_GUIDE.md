@@ -1,5 +1,9 @@
 # TeamSphere Frontend Developer Guide
 
+## Repository context (multi-repo)
+
+TeamSphere uses **four separate Git repositories**, not a monorepo. This guide covers only **[TeamSphere_frontend](https://github.com/Obilginozi/TeamSphere_frontend)**. The rest of the product lives elsewhere: [TeamSphere_backend](https://github.com/Obilginozi/TeamSphere_backend), [TeamSphere_mobile](https://github.com/Obilginozi/TeamSphere_mobile), [TeamSphere_infrastructure](https://github.com/Obilginozi/TeamSphere_infrastructure). Each repo has its own history, issues, pull requests, and CI. If you keep multiple clones under one parent folder locally, that parent is not a single Git root and has no shared root `pom.xml` / `package.json` for the whole system.
+
 ## Overview
 
 The TeamSphere frontend is a modern React-based web application built with Vite, Material-UI, and React Query. It provides a comprehensive multi-tenant SaaS interface for employee management, time tracking, and HR operations.
